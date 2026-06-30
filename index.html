@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matriz de Rastreabilidade v3.7 - Modelo Validado no Power BI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        @media print { .no-print { display: none; } body { background-color: white; } .print-shadow-none { box-shadow: none !important; } }
+    </style>
+</head>
+<body class="p-6 md:p-10 text-slate-800">
+
+    <div class="max-w-7xl mx-auto">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-4">
+            <div>
+                <div class="flex items-center gap-2 mb-1">
+                    <span class="bg-emerald-600 text-white text-xs font-bold px-2 py-1 rounded shadow-sm">✅ v3.7 VALIDADO NO POWER BI</span>
+                    <span class="bg-indigo-100 text-indigo-700 text-xs font-bold px-2 py-1 rounded border border-indigo-200">Mapeamento por Pilares</span>
+                </div>
+                <h1 class="text-3xl md:text-4xl font-bold text-slate-900 tracking-tight">Matriz de Dicionário de Dados</h1>
+                <p class="text-slate-500 mt-2 text-lg italic">Alinhamento Estratégico: Da Arquitetura aos Pilares de Negócio (Direct Response)</p>
+            </div>
+            <button onclick="window.print()" class="no-print bg-slate-900 hover:bg-slate-800 text-white px-5 py-2.5 rounded-lg font-medium transition-all shadow-sm flex items-center gap-2">
+                Gerar PDF
+            </button>
+        </div>
+
+        <div class="bg-emerald-50 border border-emerald-200 p-5 rounded-xl mb-8 shadow-sm">
+            <h2 class="text-emerald-900 font-bold mb-2">Padrão de Qualidade de Dados (Para a TI)</h2>
+            <p class="text-emerald-800 text-sm leading-relaxed">
+                Nesta arquitetura, <strong>nenhum texto descritivo deve ser repetido nas tabelas de fatos</strong>. Toda categoria (Status, Plataforma, Pagamento, Evento, Campanha) vem obrigatoriamente através do seu <strong>ID (PK/FK)</strong>. Datas são resolvidas via <code class="bg-emerald-100 px-1 rounded">dim_calendario</code> (chave inteira YYYYMMDD). FKs opcionais usam <strong>sk=-1 ("N/A")</strong> na dimensão, nunca NULL na fato. A <code class="bg-emerald-100 px-1 rounded">dim_lead</code> é o hub conformado que une as duas fatos via <strong>id_lead_unificado</strong> (PK inteira). Identity resolution: CPF (BR) > Email (TRIM+LOWER) > Telefone (só dígitos com DDI).
+            </p>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-md overflow-hidden print-shadow-none border border-slate-200">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-800 text-white">
+                            <th class="p-4 font-semibold text-sm w-1/5">Indicador de Negócio</th>
+                            <th class="p-4 font-semibold text-sm w-1/4">Coluna Física (Tabela.Campo)</th>
+                            <th class="p-4 font-semibold text-sm w-auto">Finalidade Analítica / Pergunta Respondida</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+
+                        <!-- ═══════ ESTRUTURA BASE ═══════ -->
+                        <tr class="bg-slate-100">
+                            <td colspan="3" class="p-3 text-[10px] font-black text-slate-700 uppercase tracking-widest">🏛️ ESTRUTURA BASE (IDENTIDADE, CATÁLOGO & TEMPO)</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-4 text-sm font-bold">Identidade Unificada (LTV)</td>
+                            <td class="p-4"><code class="text-blue-700 font-bold bg-blue-50 px-1 rounded">dim_lead.id_lead_unificado</code></td>
+                            <td class="p-4 text-sm text-slate-600">Âncora central do modelo. PK inteira sequencial (1, 2, 3...) gerada após identity resolution (CPF > Email > Telefone). Unifica compras e eventos de um mesmo lead. Campo <strong>chave_resolucao</strong> registra qual campo foi usado. Campo <strong>classificacao_lead</strong> (Lead/Cliente/Cliente Recorrente) derivado de total_compras. Conecta as duas fatos.</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-4 text-sm font-bold">Produto & Características</td>
+                            <td class="p-4"><code class="text-blue-700 font-bold bg-blue-50 px-1 rounded">dim_produto.id_produto</code></td>
+                            <td class="p-4 text-sm text-slate-600">Filtro universal. Permite análises cruzadas por <span class="font-mono text-xs bg-slate-100 px-1 rounded">dor_produto</span> (articulações, pressão, colesterol) e <span class="font-mono text-xs bg-slate-100 px-1 rounded">forma_produto</span> (cápsula, gotas, pó). Conecta tanto ocorrências quanto vendas.</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-4 text-sm font-bold">Calendário Compartilhado</td>
+                            <td class="p-4"><code class="text-amber-700 font-bold bg-amber-50 px-1 rounded">dim_calendario.id_data</code></td>
+                            <td class="p-4 text-sm text-slate-600">Dimensão temporal compartilhada pelas 2 fatos. Chave inteira <strong>YYYYMMDD</strong> (ex: 20260404) para performance. Campos: ano, trimestre, mês, dia_semana, semana_ano, dia_mes, is_fim_semana, is_feriado, <strong>taxa_usd_brl</strong> (conversão de moeda por período). Habilita <strong>time intelligence</strong> no DAX. Marcada como Date Table (coluna data). Relacionamentos inativos com dim_lead (id_data_entrada) e dim_campanha (id_data_envio) via USERELATIONSHIP.</td>
+                        </tr>
+
+                        <!-- ═══════ PILAR 1: AQUISIÇÃO ═══════ -->
+                        <tr class="bg-green-50/70">
+                            <td colspan="3" class="p-3 text-[10px] font-black text-green-800 uppercase tracking-widest">📊 PILAR 1: AQUISIÇÃO (De onde os leads vêm e qual a qualidade?)</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-4 text-sm font-medium">Origem do Lead (Front)</td>
+                            <td class="p-4 text-xs font-mono text-slate-600">dim_lead.origem_fonte</td>
+                            <td class="p-4 text-sm text-slate-600"><strong>Aquisição:</strong> Responde "De qual front os leads estão vindo?" e "Qual front envia leads de melhor qualidade?". Permite comparar performance entre fronts.</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-4 text-sm font-medium">Campanha de Origem</td>
+                            <td class="p-4 text-xs font-mono text-slate-600">dim_lead.origem_campanha</td>
+                            <td class="p-4 text-sm text-slate-600"><strong>Aquisição:</strong> Identifica a campanha ou fluxo que trouxe o lead. Combinado com origem_fonte, permite rastreio completo de atribuição.</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-4 text-sm font-medium">Produto Tentado (Abandono)</td>
+                            <td class="p-4"><code class="text-green-700 font-bold bg-green-50 px-1 rounded">dim_lead.produto_tentado</code></td>
+                            <td class="p-4 text-sm text-slate-600"><strong>Aquisição:</strong> Qual produto o front tentou vender antes do abandono de carrinho. Responde "Leads de Artrocel convertem mais que de Insupril?" sem DAX complexo — é um simples slicer.</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-4 text-sm font-medium">Data de Entrada</td>
+                            <td class="p-4 text-xs font-mono text-slate-600">dim_lead.id_data_entrada</td>
+                            <td class="p-4 text-sm text-slate-600"><strong>Aquisição:</strong> FK inteira (YYYYMMDD) apontando para dim_calendario via relacionamento INATIVO. Medida DAX <strong>Novos_Leads</strong> usa USERELATIONSHIP para ativar. Permite calcular <strong>novos leads por período</strong> e <strong>análise de coorte</strong>.</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-4 text-sm font-medium">Performance Acumulada</td>
+                            <td class="p-4"><code class="text-green-700 font-bold bg-green-50 px-1 rounded">dim_lead.total_compras / valor_total_gasto</code></td>
+                            <td class="p-4 text-sm text-slate-600"><strong>Aquisição + Retenção:</strong> Campos pré-calculados (atualizar a cada carga). Campo derivado <strong>classificacao_lead</strong>: 0 compras = Lead, 1 = Cliente, 2+ = Cliente Recorrente. Permitem slicers rápidos sem DAX pesado. Medida DAX <strong>LTV_Medio_Por_Lead</strong> calcula valor médio por lead.</td>
+                        </tr>
+
+                        <!-- ═══════ PILAR 2: ATIVAÇÃO ═══════ -->
+                        <tr class="bg-blue-50/70">
+                            <td colspan="3" class="p-3 text-[10px] font-black text-blue-800 uppercase tracking-widest">⚡ PILAR 2: ATIVAÇÃO & JORNADA (O lead está engajando? Onde trava?)</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-4 text-sm font-bold">Registro da Jornada</td>
+                            <td class="p-4"><code class="text-blue-700 font-bold bg-blue-50 px-1 rounded">fato_eventos</code></td>
+                            <td class="p-4 text-sm text-slate-600">Grava cada passo do lead: entrada na lista → abriu email → clicou → comprou (+ saiu da lista). Cruzando com fato_vendas via dim_lead, responde à <strong>Pergunta de Ouro: "De todos os abandonos, quantos % recuperamos?"</strong>.</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-4 text-sm font-medium">Classificação do Evento</td>
+                            <td class="p-4"><code class="text-blue-700 font-bold bg-blue-50 px-1 rounded">dim_tipo_evento.classificacao</code></td>
+                            <td class="p-4 text-sm text-slate-600"><strong>Ativação:</strong> Agrupa eventos por tipo: <span class="font-mono text-xs bg-slate-100 px-1 rounded">entrada</span>, <span class="font-mono text-xs bg-slate-100 px-1 rounded">email</span>, <span class="font-mono text-xs bg-slate-100 px-1 rounded">conversao</span>, <span class="font-mono text-xs bg-slate-100 px-1 rounded">saida</span>. 5 eventos validados: Entrada na lista, Abertura de e-mail, Clique, Compra, Saiu da Lista.</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-4 text-sm font-medium">Posição no Funil</td>
+                            <td class="p-4 text-xs font-mono text-slate-600">dim_tipo_evento.etapa_funil</td>
+                            <td class="p-4 text-sm text-slate-600"><strong>Funil:</strong> Mapeia cada evento para a etapa correspondente: <span class="font-mono text-xs">01_lead_novo</span> → <span class="font-mono text-xs">02_engajou</span> → <span class="font-mono text-xs">03_clicou</span> → <span class="font-mono text-xs">04_comprador</span> + <span class="font-mono text-xs">N/A</span> (Saiu da Lista). Prefixo numérico garante ordenação correta no Power BI. Responde <strong>"Onde os leads estão travando?"</strong>.</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-4 text-sm font-bold">Campanha de Email</td>
+                            <td class="p-4"><code class="text-purple-700 font-bold bg-purple-50 px-1 rounded">dim_campanha</code></td>
+                            <td class="p-4 text-sm text-slate-600"><strong>Ativação (Email):</strong> Dimensão completa com <span class="font-mono text-xs bg-slate-100 px-1 rounded">total_envios</span>, <span class="font-mono text-xs bg-slate-100 px-1 rounded">total_aberturas</span>, <span class="font-mono text-xs bg-slate-100 px-1 rounded">total_cliques</span>, <span class="font-mono text-xs bg-slate-100 px-1 rounded">total_unsubscribes</span>. Medidas DAX: <strong>Open_Rate</strong> (aberturas/envios), <strong>CTR</strong> (cliques/envios), <strong>CTOR</strong> (cliques/aberturas). Combinada com <strong>Receita_Leads_Na_Jornada</strong>, responde "Qual campanha mais converteu em vendas?".</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-4 text-sm font-medium">Velocidade da Jornada</td>
+                            <td class="p-4 text-xs font-mono text-slate-600">dim_lead.id_data_entrada + fato_vendas.id_data_venda</td>
+                            <td class="p-4 text-sm text-slate-600"><strong>Ativação:</strong> Medida DAX <strong>Tempo_Medio_Entrada_Compra</strong> calcula DATEDIFF entre entrada do lead e primeira compra. Responde "Quanto tempo o lead leva da entrada até a compra?" e "Está ficando mais rápido ou mais lento?". Usa LOOKUPVALUE + AVERAGEX.</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-4 text-sm font-medium">Horário do Evento</td>
+                            <td class="p-4 text-xs font-mono text-slate-600">fato_eventos.hora_evento</td>
+                            <td class="p-4 text-sm text-slate-600"><strong>Ativação:</strong> Análise intraday — "Em que horário os leads mais engajam?". Data vem via dim_calendario, hora fica na fato (separação otimizada).</td>
+                        </tr>
+
+                        <!-- ═══════ PILAR 3: RETENÇÃO / RECEITA ═══════ -->
+                        <tr class="bg-emerald-50/70">
+                            <td colspan="3" class="p-3 text-[10px] font-black text-emerald-800 uppercase tracking-widest">🔄 PILAR 3: RECEITA, RETENÇÃO & SAÚDE (Os clientes voltam? Quanto valem?)</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-4 text-sm font-bold">Receita Bruta</td>
+                            <td class="p-4"><code class="text-emerald-700 font-bold bg-emerald-100 px-1 rounded">fato_vendas.valor_compra</code></td>
+                            <td class="p-4 text-sm text-slate-600"><strong>Receita:</strong> Métrica primária. Coluna com Resumir por = Nenhum (impede soma direta USD+BRL). Toda receita é acessada via medida DAX <strong>Receita_Total</strong> (converte USD→BRL via SUMX + RELATED). Medidas derivadas: <strong>Ticket_Medio</strong>, <strong>Receita_Liquida</strong> (bruta - reembolsos - chargebacks). Benchmark suplementos DTC: ticket $40-60.</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-4 text-sm font-medium">Quantidade por Transação</td>
+                            <td class="p-4"><code class="text-emerald-700 font-bold bg-emerald-100 px-1 rounded">fato_vendas.quantidade</code></td>
+                            <td class="p-4 text-sm text-slate-600"><strong>Receita:</strong> Se 1 transação pode conter múltiplos itens. Permite cálculo preciso de unidades vendidas e AOV real (valor / quantidade).</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-4 text-sm font-bold">Tipo de Moeda</td>
+                            <td class="p-4"><code class="text-red-700 font-bold bg-red-50 px-1 rounded">fato_vendas.moeda</code></td>
+                            <td class="p-4 text-sm text-slate-600"><strong>CRÍTICO:</strong> Identifica se a transação é em USD ou BRL. A medida DAX <strong>Receita_Total</strong> usa SUMX + RELATED(dim_calendario[taxa_usd_brl]) para converter USD→BRL automaticamente. Toda receita exibida no dashboard está padronizada em R$. A coluna valor_compra tem Resumir por = Nenhum para impedir soma direta sem conversão.</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-4 text-sm font-bold">Tipo de Transação</td>
+                            <td class="p-4"><code class="text-emerald-700 font-bold bg-emerald-100 px-1 rounded">fato_vendas.tipo_transacao</code></td>
+                            <td class="p-4 text-sm text-slate-600"><strong>Retenção:</strong> Diferencia <span class="font-mono text-xs bg-slate-100 px-1 rounded">inicial</span> (primeira compra), <span class="font-mono text-xs bg-slate-100 px-1 rounded">rebill</span> (recorrência) e <span class="font-mono text-xs bg-slate-100 px-1 rounded">upsell</span> (upgrade). Responde "Quanto da receita vem de recorrência vs primeira compra?".</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-4 text-sm font-medium">Horário da Venda</td>
+                            <td class="p-4 text-xs font-mono text-slate-600">fato_vendas.hora_venda</td>
+                            <td class="p-4 text-sm text-slate-600"><strong>Performance:</strong> Análise intraday — "Vendas acontecem mais de manhã ou à noite?". Separada da data (dim_calendario) por performance.</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-4 text-sm font-bold">Saúde da Venda (DE-PARA)</td>
+                            <td class="p-4"><code class="text-emerald-700 font-bold bg-emerald-100 px-1 rounded">dim_status_transacao</code></td>
+                            <td class="p-4 text-sm text-slate-600"><strong>Saúde:</strong> Tabela DE-PARA unificando status das 3 plataformas em <span class="font-mono text-xs bg-slate-100 px-1 rounded">status_padronizado</span> (APROVADO, REEMBOLSADO, CHARGEBACK...). Mantém status original de cada plataforma (<span class="font-mono text-xs">status_clickbank</span>, <span class="font-mono text-xs">status_cartpanda</span>, <span class="font-mono text-xs">status_truegenics</span>). Campo <span class="font-mono text-xs bg-slate-100 px-1 rounded">grupo_status</span> (positivo/negativo/neutro) para filtros rápidos. Medidas DAX: <strong>Taxa_Reembolso</strong> e <strong>Taxa_Chargeback</strong>. Benchmark DR: reembolso 8-15%, chargeback &lt;1%.</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-4 text-sm font-medium">Origem do Pagamento</td>
+                            <td class="p-4 text-xs font-mono text-slate-600">dim_plataforma</td>
+                            <td class="p-4 text-sm text-slate-600"><strong>Performance:</strong> Responde "Qual plataforma (ClickBank vs CartPanda vs TrueGenics) vende mais?" e "Qual tem menor taxa de reembolso?". 3 linhas fixas.</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-4 text-sm font-medium">Método de Pagamento</td>
+                            <td class="p-4 text-xs font-mono text-slate-600">dim_met_pagamento</td>
+                            <td class="p-4 text-sm text-slate-600"><strong>Performance:</strong> Diferencia vendas por PIX, Cartão de Crédito e Boleto. Permite identificar se determinado método tem mais chargeback.</td>
+                        </tr>
+
+                        <!-- ═══════ CRUZAMENTOS ═══════ -->
+                        <tr class="bg-amber-50/70">
+                            <td colspan="3" class="p-3 text-[10px] font-black text-amber-800 uppercase tracking-widest">⭐ CRUZAMENTOS ENTRE PILARES (As análises mais poderosas — via dim_lead)</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-4 text-sm font-bold text-amber-800">Taxa de Recuperação de Abandono</td>
+                            <td class="p-4 text-xs font-mono text-slate-600">dim_lead (todos) vs fato_vendas (compradores)</td>
+                            <td class="p-4 text-sm text-slate-600"><strong>Pergunta de Ouro:</strong> "De todos os abandonos de carrinho que recebemos, quantos % conseguimos recuperar?" — COUNT(clientes com venda) / COUNT(clientes total).</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-4 text-sm font-bold text-amber-800">Qual Estágio Gera Mais Vendas</td>
+                            <td class="p-4 text-xs font-mono text-slate-600">Receita_Leads_Na_Jornada por etapa_funil</td>
+                            <td class="p-4 text-sm text-slate-600"><strong>Ativação → Receita:</strong> Medida DAX <strong>Receita_Leads_Na_Jornada</strong> filtrada por etapa_funil mostra receita dos leads em cada estágio. Cruza via dim_lead usando TREATAS.</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-4 text-sm font-bold text-amber-800">Receita por Tipo (Recorrência)</td>
+                            <td class="p-4 text-xs font-mono text-slate-600">fato_vendas.tipo_transacao + Receita_Total (DAX)</td>
+                            <td class="p-4 text-sm text-slate-600"><strong>Receita → Retenção:</strong> Medidas DAX <strong>Receita_Inicial</strong>, <strong>Receita_Rebill</strong>, <strong>Receita_Upsell</strong> e <strong>Pct_Recorrencia</strong> respondem "Quanto da receita vem de recorrência vs primeira compra?". Benchmark: 30-50% de recorrência = saudável.</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-4 text-sm font-bold text-amber-800">Tempo Entrada → Compra</td>
+                            <td class="p-4 text-xs font-mono text-slate-600">Tempo_Medio_Entrada_Compra (medida DAX)</td>
+                            <td class="p-4 text-sm text-slate-600"><strong>Aquisição → Receita:</strong> Medida DAX com AVERAGEX + DATEDIFF + LOOKUPVALUE. Calcula dias entre entrada e primeira compra, só para leads que compraram. Validado: João=15d, Maria=21d, Pedro=21d, média ~17 dias.</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-4 text-sm font-bold text-amber-800">Conversão por Front</td>
+                            <td class="p-4 text-xs font-mono text-slate-600">dim_lead.origem_fonte + fato_vendas</td>
+                            <td class="p-4 text-sm text-slate-600"><strong>Aquisição → Receita:</strong> Medida <strong>Taxa_Recuperacao</strong> filtrada por dim_lead.origem_fonte. Validado: Front A=75%, Front B=100%, Front C=33,3%. Medida <strong>Receita_Leads_Na_Jornada</strong> mostra receita por front.</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-4 text-sm font-bold text-amber-800">Produto Tentado vs Comprado</td>
+                            <td class="p-4 text-xs font-mono text-slate-600">dim_lead.produto_tentado vs dim_produto (na venda)</td>
+                            <td class="p-4 text-sm text-slate-600"><strong>Aquisição → Receita:</strong> "O front tentou vender Artrocel, mas o lead comprou Insupril?" Revela oportunidades de cross-sell.</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-4 text-sm font-bold text-amber-800">Engajamento vs Recompra</td>
+                            <td class="p-4 text-xs font-mono text-slate-600">Receita_Leads_Na_Jornada (medida DAX com TREATAS)</td>
+                            <td class="p-4 text-sm text-slate-600"><strong>Ativação → Retenção:</strong> Medida DAX usando TREATAS para transferir filtro de leads de fato_eventos para fato_vendas. Responde "Qual etapa gera mais vendas?" e "Qual campanha gerou mais receita?". A medida mais poderosa do modelo — cruza as 2 fatos via dim_lead.</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-4 text-sm font-bold text-amber-800">LTV por Coorte</td>
+                            <td class="p-4 text-xs font-mono text-slate-600">dim_lead.id_data_entrada + SUM(fato_vendas.valor_compra)</td>
+                            <td class="p-4 text-sm text-slate-600"><strong>Todos os pilares:</strong> Medida DAX <strong>LTV_Medio_Por_Lead</strong> filtrada por mês de entrada (via Novos_Leads + USERELATIONSHIP). Responde "Leads de janeiro gastaram mais que de março?" ao longo do tempo.</td>
+                        </tr>
+
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Resumo -->
+        <div class="mt-8 grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm text-center">
+                <div class="text-3xl font-bold text-slate-900">10</div>
+                <div class="text-sm text-slate-500 mt-1">Tabelas no modelo</div>
+                <div class="text-xs text-slate-400">2 fatos + 8 dimensões</div>
+            </div>
+            <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm text-center">
+                <div class="text-3xl font-bold text-green-600">5</div>
+                <div class="text-sm text-slate-500 mt-1">Indicadores de Aquisição</div>
+                <div class="text-xs text-slate-400">origem, produto, data, performance</div>
+            </div>
+            <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm text-center">
+                <div class="text-3xl font-bold text-blue-600">6</div>
+                <div class="text-sm text-slate-500 mt-1">Indicadores de Ativação</div>
+                <div class="text-xs text-slate-400">funil, campanha, velocidade</div>
+            </div>
+            <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm text-center">
+                <div class="text-3xl font-bold text-emerald-600">8</div>
+                <div class="text-sm text-slate-500 mt-1">Indicadores de Receita</div>
+                <div class="text-xs text-slate-400">valor, status, plataforma, método</div>
+            </div>
+        </div>
+
+        <div class="mt-4 bg-amber-50 border border-amber-200 p-5 rounded-xl shadow-sm">
+            <h2 class="text-amber-900 font-bold mb-2">⭐ Cruzamentos entre pilares: 8 análises via dim_lead + 21 medidas DAX</h2>
+            <p class="text-amber-800 text-sm leading-relaxed">
+                Todas passam pela <strong>dim_lead</strong> (hub conformado). Não existe relação direta entre as fatos. O <strong>id_lead_unificado</strong> (inteiro) é a chave que une o lead do ActiveCampaign com a venda no ClickBank/CartPanda/TrueGenics. Receita padronizada em R$ via conversão USD→BRL (taxa_usd_brl na dim_calendario).
+            </p>
+        </div>
+
+    </div>
+</body>
+</html>
